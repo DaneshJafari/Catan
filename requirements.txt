@@ -1,0 +1,5 @@
+# Testing (optional - standard unittest also works)
+pytest>=8.0.0
+
+# WebSocket bridge for browser frontend -> TCP server
+websockets>=12.0
