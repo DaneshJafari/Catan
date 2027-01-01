@@ -12,6 +12,7 @@ class DynamicArray:
     """A resizable array backed by a fixed-capacity list of ``None`` slots."""
 
     def __init__(self, capacity: int = 8) -> None:
+        """Time: O(capacity) to allocate backing array. Space: O(capacity)."""
         if capacity < 1:
             raise ValueError("capacity must be at least 1")
         self._capacity: int = capacity
@@ -36,6 +37,7 @@ class DynamicArray:
         return self._size
 
     def _check_index(self, index: int) -> None:
+        """Time: O(1). Space: O(1)."""
         if not isinstance(index, int):
             raise TypeError("index must be an int")
         if index < 0 or index >= self._size:
@@ -52,9 +54,11 @@ class DynamicArray:
         self._data[index] = value
 
     def __getitem__(self, index: int) -> Any:
+        """Time: O(1). Space: O(1)."""
         return self.get(index)
 
     def __setitem__(self, index: int, value: Any) -> None:
+        """Time: O(1). Space: O(1)."""
         self.set(index, value)
 
     def append(self, value: Any) -> None:

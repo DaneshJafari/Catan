@@ -17,6 +17,7 @@ def test_target_already_in_sources():
     assert r.new_roads == 0
     assert r.total_weight == 0
     assert list(r.vertices) == [0]
+    assert list(r.edges) == []
 
 
 def test_bfs_vs_weight():
@@ -82,3 +83,50 @@ def test_edge_free_filter():
     r2 = bfs(g, ["S"], "T")
     assert r2.reachable is True
     assert r2.total_weight == 2
+
+
+def test_exact_vertex_and_edge_order():
+    g = SimpleGraph({
+        "S": [("A", "e1", 1)],
+        "A": [("B", "e2", 2)],
+        "B": [("T", "e3", 3)],
+        "T": [],
+    })
+    r = bfs(g, ["S"], "T")
+    assert r.reachable is True
+    assert list(r.vertices) == ["S", "A", "B", "T"]
+    assert list(r.edges) == ["e1", "e2", "e3"]
+    assert r.new_roads == 3
+    assert r.total_weight == 6
+    assert r.required_wood == 6
+    assert r.required_brick == 6
+
+
+def test_duplicate_sources():
+    # duplicate sources must not be enqueued twice or break the path
+    g = SimpleGraph({
+        0: [("T", "e1", 1)],
+        "T": [],
+    })
+    r = bfs(g, [0, 0], "T")
+    assert r.reachable is True
+    assert list(r.vertices) == [0, "T"]
+    assert list(r.edges) == ["e1"]
+    assert r.new_roads == 1
+    assert r.total_weight == 1
+
+
+def test_two_adjacent_sources_starts_at_closer():
+    # A and B are adjacent; B is 1 hop from T while A is 2 hops via B,
+    # so the route must start at the closer source B (1 road, weight 1)
+    g = SimpleGraph({
+        "A": [("B", "e1", 1)],
+        "B": [("A", "e1", 1), ("T", "e2", 1)],
+        "T": [],
+    })
+    r = bfs(g, ["A", "B"], "T")
+    assert r.reachable is True
+    assert list(r.vertices) == ["B", "T"]
+    assert list(r.edges) == ["e2"]
+    assert r.new_roads == 1
+    assert r.total_weight == 1

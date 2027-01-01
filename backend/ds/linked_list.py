@@ -14,6 +14,7 @@ class Node:
 
 class SinglyLinkedList:
     def __init__(self) -> None:
+        """Time: O(1). Space: O(1)."""
         self._head: Optional[Node] = None
         self._size: int = 0
 

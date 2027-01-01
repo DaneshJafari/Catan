@@ -32,6 +32,7 @@ class _FallbackQueue:
     """
 
     def __init__(self, capacity: int = 1024) -> None:
+        """Time: O(capacity). Space: O(capacity)."""
         self._data: List[Any] = [None] * capacity
         self._cap = capacity
         self._head = 0
@@ -148,33 +149,26 @@ def bfs(graph: Any, sources: Any, target: Any, *,
     if not parent_map.contains(target):
         return BfsResult(False, DynamicArray(), DynamicArray(), 0, 0, 0, 0)
 
-    # rebuild path using DynamicArray; stop when reaching a source
-    path_verts: List[Any] = []
-    path_edges: List[Any] = []
-    cur = target
-    while not sources_map.contains(cur):
-        entry = parent_map.get(cur)
-        prev, eid, w = entry
-        path_verts.append(cur)
-        path_edges.append(eid)
-        cur = prev
-    path_verts.append(cur)
-    path_verts.reverse()
-    path_edges.reverse()
-
+    # rebuild path using DynamicArray only; walk backwards, then pop into result
+    backward_verts = DynamicArray()
+    backward_edges = DynamicArray()
     total_weight = 0
     cur = target
     while not sources_map.contains(cur):
         entry = parent_map.get(cur)
         prev, eid, w = entry
+        backward_verts.append(cur)
+        backward_edges.append(eid)
         total_weight += w
         cur = prev
+    backward_verts.append(cur)
 
     verts = DynamicArray()
-    for x in path_verts:
-        verts.append(x)
     edges = DynamicArray()
-    for e in path_edges:
-        edges.append(e)
+    # pop backwards into result (reverses order)
+    while not backward_verts.is_empty():
+        verts.append(backward_verts.pop())
+    while not backward_edges.is_empty():
+        edges.append(backward_edges.pop())
 
-    return BfsResult(True, verts, edges, len(path_edges), total_weight, total_weight, total_weight)
+    return BfsResult(True, verts, edges, len(edges), total_weight, total_weight, total_weight)

@@ -15,6 +15,7 @@ class HashMap:
     """
 
     def __init__(self, capacity: int = 8, load_factor: float = 0.75, hash_func: Optional[Callable[[Any], int]] = None) -> None:
+        """Time: O(capacity). Space: O(capacity)."""
         if capacity < 1:
             raise ValueError("capacity must be at least 1")
         if not (0 < load_factor <= 1):
