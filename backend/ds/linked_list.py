@@ -6,6 +6,7 @@ from typing import Any, Iterator, Optional
 
 class Node:
     def __init__(self, key: Any, value: Any) -> None:
+        """Time: O(1). Space: O(1)."""
         self.key = key
         self.value = value
         self.next: Optional["Node"] = None
@@ -17,7 +18,8 @@ class SinglyLinkedList:
         self._size: int = 0
 
     def insert(self, key: Any, value: Any) -> bool:
-        """Insert or update. Returns True if new, False if updated."""
+        """Time: O(k) to traverse the chain (k = chain length), O(1) for a new head.
+        Space: O(1). Returns True if new, False if updated."""
         cur = self._head
         while cur is not None:
             if cur.key == key:
@@ -31,6 +33,7 @@ class SinglyLinkedList:
         return True
 
     def find(self, key: Any) -> Optional[Any]:
+        """Time: O(k) (chain traversal). Space: O(1)."""
         cur = self._head
         while cur is not None:
             if cur.key == key:
@@ -39,9 +42,11 @@ class SinglyLinkedList:
         return None
 
     def get(self, key: Any) -> Optional[Any]:
+        """Time: O(k) (delegates to find). Space: O(1)."""
         return self.find(key)
 
     def delete(self, key: Any) -> bool:
+        """Time: O(k) (chain traversal). Space: O(1)."""
         cur = self._head
         prev = None
         while cur is not None:
@@ -57,6 +62,7 @@ class SinglyLinkedList:
         return False
 
     def contains(self, key: Any) -> bool:
+        """Time: O(k) (chain traversal). Space: O(1)."""
         cur = self._head
         while cur is not None:
             if cur.key == key:
@@ -65,21 +71,26 @@ class SinglyLinkedList:
         return False
 
     def _iter_nodes(self) -> Iterator[Node]:
+        """Time: O(k). Space: O(1)."""
         cur = self._head
         while cur is not None:
             yield cur
             cur = cur.next
 
     def is_empty(self) -> bool:
+        """Time: O(1). Space: O(1)."""
         return self._head is None
 
     def size(self) -> int:
+        """Time: O(1). Space: O(1)."""
         return self._size
 
     def __len__(self) -> int:
+        """Time: O(1). Space: O(1)."""
         return self._size
 
     def __iter__(self) -> Iterator[tuple]:
+        """Time: O(n). Space: O(1)."""
         cur = self._head
         while cur is not None:
             yield (cur.key, cur.value)

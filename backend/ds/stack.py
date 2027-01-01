@@ -19,6 +19,7 @@ class Stack:
     """
 
     def __init__(self, capacity: int = 8, max_capacity: Optional[int] = None) -> None:
+        """Time: O(1). Space: O(capacity)."""
         if capacity < 1:
             raise ValueError("capacity must be at least 1")
         if max_capacity is not None:
@@ -32,6 +33,7 @@ class Stack:
         self._top: int = 0
 
     def push(self, item: Any) -> None:
+        """Time: amortized O(1), worst case O(n) when growing. Space: O(1) amortized."""
         if self._max_capacity is not None and self._top >= self._max_capacity:
             raise OverflowError("stack max capacity exceeded")
         if self._top == self._capacity:
@@ -44,6 +46,7 @@ class Stack:
         self._top += 1
 
     def pop(self) -> Any:
+        """Time: O(1). Space: O(1)."""
         if self.is_empty():
             raise IndexError("pop from empty stack")
         self._top -= 1
@@ -52,18 +55,23 @@ class Stack:
         return value
 
     def peek(self) -> Any:
+        """Time: O(1). Space: O(1)."""
         if self.is_empty():
             raise IndexError("peek from empty stack")
         return self._data[self._top - 1]
 
     def is_empty(self) -> bool:
+        """Time: O(1). Space: O(1)."""
         return self._top == 0
 
     def size(self) -> int:
+        """Time: O(1). Space: O(1)."""
         return self._top
 
     def __len__(self) -> int:
+        """Time: O(1). Space: O(1)."""
         return self._top
 
     def __repr__(self) -> str:
+        """Time: O(1). Space: O(1)."""
         return f"Stack(size={self._top}, capacity={self._capacity})"
