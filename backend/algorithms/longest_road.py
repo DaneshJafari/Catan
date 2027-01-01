@@ -1,5 +1,6 @@
 from backend.ds.dynamic_array import DynamicArray
 
+
 def find_longest_road(graph, player_id, blocked_vertices=None):
     v_count = graph.vertex_count()
     e_count = graph.edge_count()
