@@ -1,4 +1,8 @@
-"""Multi-source BFS route advisor for the Catan project."""
+"""Multi-source BFS route advisor for the Catan project.
+
+Time: O(V + E) where V is vertices and E edges.
+Space: O(V) for the queue and visited/parent map.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, List, Optional
 
 from backend.ds.dynamic_array import DynamicArray
+from backend.ds.hash_map import HashMap
 
 
 @dataclass
@@ -20,6 +25,12 @@ class BfsResult:
 
 
 class _FallbackQueue:
+    """Internal circular queue fallback when CircularQueue is unavailable.
+
+    Time: O(1) per enqueue/dequeue (amortized O(1) on resize).
+    Space: O(capacity).
+    """
+
     def __init__(self, capacity: int = 1024) -> None:
         self._data: List[Any] = [None] * capacity
         self._cap = capacity
@@ -28,9 +39,11 @@ class _FallbackQueue:
         self._size = 0
 
     def is_empty(self) -> bool:
+        """Time: O(1). Space: O(1)."""
         return self._size == 0
 
     def enqueue(self, item: Any) -> None:
+        """Time: amortized O(1). Space: O(1) amortized."""
         if self._size == self._cap:
             self._cap *= 2
             new = [None] * self._cap
@@ -44,6 +57,7 @@ class _FallbackQueue:
         self._size += 1
 
     def dequeue(self) -> Any:
+        """Time: O(1). Space: O(1)."""
         if self.is_empty():
             raise IndexError("dequeue from empty queue")
         item = self._data[self._head]
@@ -54,6 +68,7 @@ class _FallbackQueue:
 
 
 def _neighbors(graph: Any, v: Any) -> List[Any]:
+    """Return adjacency list of v. Time: O(deg(v)). Space: O(deg(v))."""
     for name in ("neighbors", "adjacency", "get_neighbors", "adjacent"):
         fn = getattr(graph, name, None)
         if callable(fn):
@@ -64,6 +79,7 @@ def _neighbors(graph: Any, v: Any) -> List[Any]:
 
 
 def _make_queue(queue: Any) -> Any:
+    """Resolve the queue argument. Time: O(1). Space: O(1)."""
     if queue is None:
         try:
             from backend.ds.circular_queue import CircularQueue
@@ -80,26 +96,33 @@ def bfs(graph: Any, sources: Any, target: Any, *,
         edge_free: Optional[Callable[[Any], bool]] = None,
         vertex_blocked: Optional[Callable[[Any], bool]] = None,
         queue: Any = None) -> BfsResult:
-    """Multi-source BFS minimizing number of new roads (hop count)."""
+    """Multi-source BFS minimizing number of new roads (hop count).
+
+    Time: O(V + E). Space: O(V).
+    """
     src_list = list(sources)
     edge_free = edge_free or (lambda _e: True)
     vertex_blocked = vertex_blocked or (lambda _v: False)
 
-    if target in src_list:
+    # sources map: vertex -> None (marks visited + source membership)
+    sources_map = HashMap()
+    for s in src_list:
+        if not sources_map.contains(s):
+            sources_map.put(s, None)
+
+    if sources_map.contains(target):
         verts = DynamicArray()
         verts.append(target)
         edges = DynamicArray()
         return BfsResult(True, verts, edges, 0, 0, 0, 0)
 
     q = _make_queue(queue)
-    visited: set = set(src_list)
-    dist: dict = {s: 0 for s in src_list}
-    parent: dict = {}
-    parent_edge: dict = {}
-    parent_weight: dict = {}
-
+    # parent map: vertex -> (prev_vertex, edge_id, weight); sources -> None
+    parent_map = HashMap()
     for s in src_list:
-        q.enqueue(s)
+        if not parent_map.contains(s):
+            parent_map.put(s, None)
+            q.enqueue(s)
 
     while not q.is_empty():
         v = q.dequeue()
@@ -113,32 +136,39 @@ def bfs(graph: Any, sources: Any, target: Any, *,
                 nbr, eid, w = item[0], item[1], item[2]
             if not edge_free(eid):
                 continue
-            if nbr in visited:
+            if parent_map.contains(nbr):
                 continue
             if nbr != target and vertex_blocked(nbr):
                 continue
-            visited.add(nbr)
-            dist[nbr] = dist[v] + 1
-            parent[nbr] = v
-            parent_edge[nbr] = eid
-            parent_weight[nbr] = w
+            parent_map.put(nbr, (v, eid, w))
             q.enqueue(nbr)
+            if nbr == target:
+                break
 
-    if target not in visited:
+    if not parent_map.contains(target):
         return BfsResult(False, DynamicArray(), DynamicArray(), 0, 0, 0, 0)
 
+    # rebuild path using DynamicArray; stop when reaching a source
     path_verts: List[Any] = []
     path_edges: List[Any] = []
     cur = target
-    while cur not in src_list:
+    while not sources_map.contains(cur):
+        entry = parent_map.get(cur)
+        prev, eid, w = entry
         path_verts.append(cur)
-        path_edges.append(parent_edge[cur])
-        cur = parent[cur]
+        path_edges.append(eid)
+        cur = prev
     path_verts.append(cur)
     path_verts.reverse()
     path_edges.reverse()
 
-    total_weight = sum(parent_weight[v] for v in path_verts[1:])
+    total_weight = 0
+    cur = target
+    while not sources_map.contains(cur):
+        entry = parent_map.get(cur)
+        prev, eid, w = entry
+        total_weight += w
+        cur = prev
 
     verts = DynamicArray()
     for x in path_verts:
