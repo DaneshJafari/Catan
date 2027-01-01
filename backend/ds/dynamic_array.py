@@ -1,105 +1,70 @@
-"""DynamicArray data structure for the Catan project.
-
-A manually-managed, array-backed dynamic array with geometric growth.
-"""
-
-from __future__ import annotations
-
-from typing import Any, Iterable, Iterator, Optional
-
-
 class DynamicArray:
-    """A resizable array backed by a fixed-capacity list of ``None`` slots."""
-
-    def __init__(self, capacity: int = 8) -> None:
-        """Time: O(capacity) to allocate backing array. Space: O(capacity)."""
+    def __init__(self, capacity=8):
         if capacity < 1:
             raise ValueError("capacity must be at least 1")
-        self._capacity: int = capacity
-        self._size: int = 0
-        self._data: list = [None] * capacity
+        self._capacity = capacity
+        self._size = 0
+        self._array = [None] * self._capacity
 
-    # ------------------------------------------------------------------ #
-    def size(self) -> int:
-        """Time: O(1). Space: O(1)."""
+    def size(self):
         return self._size
 
-    def capacity(self) -> int:
-        """Time: O(1). Space: O(1)."""
+    def __len__(self):
+        return self._size
+
+    def capacity(self):
         return self._capacity
 
-    def is_empty(self) -> bool:
-        """Time: O(1). Space: O(1)."""
+    def is_empty(self):
         return self._size == 0
 
-    def __len__(self) -> int:
-        """Time: O(1). Space: O(1)."""
-        return self._size
-
-    def _check_index(self, index: int) -> None:
-        """Time: O(1). Space: O(1)."""
+    def _check_index(self, index):
         if not isinstance(index, int):
             raise TypeError("index must be an int")
         if index < 0 or index >= self._size:
-            raise IndexError("index out of range")
+            raise IndexError("Index out of range")
 
-    def get(self, index: int) -> Any:
-        """Time: O(1). Space: O(1)."""
+    def get(self, index):
         self._check_index(index)
-        return self._data[index]
+        return self._array[index]
 
-    def set(self, index: int, value: Any) -> None:
-        """Time: O(1). Space: O(1)."""
-        self._check_index(index)
-        self._data[index] = value
-
-    def __getitem__(self, index: int) -> Any:
-        """Time: O(1). Space: O(1)."""
+    def __getitem__(self, index):
         return self.get(index)
 
-    def __setitem__(self, index: int, value: Any) -> None:
-        """Time: O(1). Space: O(1)."""
+    def set(self, index, value):
+        self._check_index(index)
+        self._array[index] = value
+
+    def __setitem__(self, index, value):
         self.set(index, value)
 
-    def append(self, value: Any) -> None:
-        """Time: amortized O(1), worst case O(n) on resize. Space: O(1) amortized."""
+    def append(self, value):
         if self._size == self._capacity:
-            self.resize(self._capacity * 2)
-        self._data[self._size] = value
+            self.resize(2 * self._capacity)
+        self._array[self._size] = value
         self._size += 1
 
-    def resize(self, new_capacity: int) -> None:
-        """Time: O(n). Space: O(n) for the new backing array."""
-        if new_capacity < self._size:
-            raise ValueError("new_capacity must be >= current size")
-        new_data = [None] * new_capacity
-        for i in range(self._size):
-            new_data[i] = self._data[i]
-        self._data = new_data
-        self._capacity = new_capacity
-
-    def pop(self) -> Any:
-        """Time: O(1). Space: O(1)."""
-        if self.is_empty():
-            raise IndexError("pop from empty DynamicArray")
+    def pop(self):
+        if self._size == 0:
+            raise IndexError("pop from empty array")
+        value = self._array[self._size - 1]
+        self._array[self._size - 1] = None
         self._size -= 1
-        value = self._data[self._size]
-        self._data[self._size] = None
         return value
 
-    def copy(self) -> "DynamicArray":
-        """Time: O(n). Space: O(n)."""
-        new_arr = DynamicArray(self._capacity)
-        for i in range(self._size):
-            new_arr._data[i] = self._data[i]
-        new_arr._size = self._size
-        return new_arr
+    def clear(self):
+        self._array = [None] * self._capacity
+        self._size = 0
 
-    def __iter__(self) -> Iterator[Any]:
-        """Time: O(n). Space: O(1)."""
+    def resize(self, new_capacity):
+        if new_capacity < self._size or new_capacity < 1:
+            raise ValueError("new_capacity must be >= max(1, current size)")
+        new_array = [None] * new_capacity
         for i in range(self._size):
-            yield self._data[i]
+            new_array[i] = self._array[i]
+        self._array = new_array
+        self._capacity = new_capacity
 
-    def __repr__(self) -> str:
-        """Time: O(n). Space: O(n)."""
-        return f"DynamicArray(size={self._size}, capacity={self._capacity}, data={self._data[:self._size]})"
+    def __iter__(self):
+        for i in range(self._size):
+            yield self._array[i]

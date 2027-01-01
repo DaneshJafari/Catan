@@ -1,132 +1,103 @@
-import pytest
 from backend.algorithms.bfs import bfs
+from backend.algorithms.dijkstra import dijkstra
+from backend.ds.graph import Graph
 
 
-class SimpleGraph:
-    def __init__(self, adj):
-        self.adj = adj
+def test_prefers_fewer_edges_over_lower_weight():
+    g = Graph()
+    for _ in range(3):
+        g.add_vertex()
+    e_direct = g.add_edge(0, 2, weight=3)
+    g.add_edge(0, 1, weight=1)
+    g.add_edge(1, 2, weight=1)
 
-    def neighbors(self, v):
-        return self.adj.get(v, [])
+    res_bfs = bfs(g, sources=[0], target=2)
+    res_dij = dijkstra(g, sources=[0], target=2)
 
+    assert res_bfs["reachable"] is True
+    assert res_bfs["road_count"] == 1
+    assert res_bfs["total_weight"] == 3
+    assert res_bfs["vertices"] == [0, 2]
+    assert res_bfs["edges"] == [e_direct.edge_id]
 
-def test_target_already_in_sources():
-    g = SimpleGraph({0: [], 5: []})
-    r = bfs(g, [0, 5], 0)
-    assert r.reachable is True
-    assert r.new_roads == 0
-    assert r.total_weight == 0
-    assert list(r.vertices) == [0]
-    assert list(r.edges) == []
-
-
-def test_bfs_vs_weight():
-    # S->A->T weights 3+3; S->B->C->T weights 1+1+1
-    g = SimpleGraph({
-        "S": [("A", "e1", 3), ("B", "e2", 1)],
-        "A": [("T", "e3", 3)],
-        "B": [("C", "e4", 1)],
-        "C": [("T", "e5", 1)],
-        "T": [],
-    })
-    r = bfs(g, ["S"], "T")
-    assert r.reachable is True
-    assert r.new_roads == 2
-    assert r.total_weight == 6
+    assert res_dij["road_count"] == 2
+    assert res_dij["total_weight"] == 2
 
 
-def test_multi_source_closest():
-    g = SimpleGraph({
-        "S1": [("X", "e1", 1)],
-        "S2": [("X", "e2", 1)],
-        "X": [("T", "e3", 1)],
-        "T": [],
-    })
-    r = bfs(g, ["S1", "S2"], "T")
-    assert r.reachable is True
-    assert r.new_roads == 2
+def test_multi_source_and_target_in_sources():
+    g = Graph()
+    for _ in range(5):
+        g.add_vertex()
+    g.add_edge(0, 1, weight=1)
+    g.add_edge(1, 2, weight=1)
+    e32 = g.add_edge(3, 2, weight=3)
+
+    res = bfs(g, sources=[0, 3], target=2)
+    assert res["reachable"] is True
+    assert res["road_count"] == 1
+    assert res["total_weight"] == 3
+    assert res["vertices"] == [3, 2]
+    assert res["edges"] == [e32.edge_id]
+
+    res_same = bfs(g, sources=[0, 2], target=2)
+    assert res_same["reachable"] is True
+    assert res_same["road_count"] == 0
+    assert res_same["total_weight"] == 0
+    assert res_same["vertices"] == [2]
+    assert res_same["edges"] == []
 
 
-def test_opponent_blocking():
-    g = SimpleGraph({
-        "S": [("A", "e1", 1), ("B", "e2", 1)],
-        "A": [("T", "e3", 1)],
-        "B": [("C", "e4", 1)],
-        "C": [("T", "e5", 1)],
-        "T": [],
-    })
-    # block vertex A, forces reroute via B->C
-    r = bfs(g, ["S"], "T", vertex_blocked=lambda v: v == "A")
-    assert r.reachable is True
-    assert list(r.vertices) == ["S", "B", "C", "T"]
-    assert list(r.edges) == ["e2", "e4", "e5"]
-    assert r.new_roads == 3
-    assert r.total_weight == 3
+def test_duplicate_and_adjacent_sources():
+    g = Graph()
+    for _ in range(3):
+        g.add_vertex()
+    g.add_edge(0, 1, weight=1)
+    e12 = g.add_edge(1, 2, weight=1)
 
-    # block all intermediate -> unreachable
-    r2 = bfs(g, ["S"], "T", vertex_blocked=lambda v: v in ("A", "B", "C"))
-    assert r2.reachable is False
+    res = bfs(g, sources=[0, 0, 1, 1], target=2)
+    assert res["reachable"] is True
+    assert res["vertices"] == [1, 2]
+    assert res["edges"] == [e12.edge_id]
+    assert res["road_count"] == 1
+    assert res["total_weight"] == 1
 
 
-def test_unreachable_and_immutable():
-    g = SimpleGraph({"S": [], "T": []})
-    r = bfs(g, ["S"], "T")
-    assert r.reachable is False
-    # graph untouched
-    assert g.adj == {"S": [], "T": []}
+def test_skips_owned_edges_and_blocked_vertices():
+    g = Graph()
+    for _ in range(6):
+        g.add_vertex()
+    g.add_edge(0, 1, weight=1, owner="p2")
+    g.add_edge(1, 3, weight=1)
+    g.add_edge(0, 2, weight=1)
+    g.add_edge(2, 3, weight=1)
+    e04 = g.add_edge(0, 4, weight=2)
+    e45 = g.add_edge(4, 5, weight=1)
+    e53 = g.add_edge(5, 3, weight=3)
+
+    res = bfs(g, sources=[0], target=3, blocked_vertices={2})
+    assert res["reachable"] is True
+    assert res["road_count"] == 3
+    assert res["total_weight"] == 6
+    assert res["vertices"] == [0, 4, 5, 3]
+    assert res["edges"] == [e04.edge_id, e45.edge_id, e53.edge_id]
+
+    res_blocked_target = bfs(g, sources=[0], target=3, blocked_vertices={3})
+    assert res_blocked_target["reachable"] is False
+    assert res_blocked_target["total_weight"] is None
 
 
-def test_edge_free_filter():
-    g = SimpleGraph({"S": [("T", "e1", 2)]})
-    r = bfs(g, ["S"], "T", edge_free=lambda e: False)
-    assert r.reachable is False
-    r2 = bfs(g, ["S"], "T")
-    assert r2.reachable is True
-    assert r2.total_weight == 2
+def test_unreachable_and_invalid_target():
+    g = Graph()
+    for _ in range(4):
+        g.add_vertex()
+    g.add_edge(0, 1, weight=1)
+    g.add_edge(2, 3, weight=1)
 
+    res = bfs(g, sources=[0], target=3)
+    assert res["reachable"] is False
+    assert res["edges"] == []
+    assert res["road_count"] == 0
+    assert res["total_weight"] is None
 
-def test_exact_vertex_and_edge_order():
-    g = SimpleGraph({
-        "S": [("A", "e1", 1)],
-        "A": [("B", "e2", 2)],
-        "B": [("T", "e3", 3)],
-        "T": [],
-    })
-    r = bfs(g, ["S"], "T")
-    assert r.reachable is True
-    assert list(r.vertices) == ["S", "A", "B", "T"]
-    assert list(r.edges) == ["e1", "e2", "e3"]
-    assert r.new_roads == 3
-    assert r.total_weight == 6
-    assert r.required_wood == 6
-    assert r.required_brick == 6
-
-
-def test_duplicate_sources():
-    # duplicate sources must not be enqueued twice or break the path
-    g = SimpleGraph({
-        0: [("T", "e1", 1)],
-        "T": [],
-    })
-    r = bfs(g, [0, 0], "T")
-    assert r.reachable is True
-    assert list(r.vertices) == [0, "T"]
-    assert list(r.edges) == ["e1"]
-    assert r.new_roads == 1
-    assert r.total_weight == 1
-
-
-def test_two_adjacent_sources_starts_at_closer():
-    # A and B are adjacent; B is 1 hop from T while A is 2 hops via B,
-    # so the route must start at the closer source B (1 road, weight 1)
-    g = SimpleGraph({
-        "A": [("B", "e1", 1)],
-        "B": [("A", "e1", 1), ("T", "e2", 1)],
-        "T": [],
-    })
-    r = bfs(g, ["A", "B"], "T")
-    assert r.reachable is True
-    assert list(r.vertices) == ["B", "T"]
-    assert list(r.edges) == ["e2"]
-    assert r.new_roads == 1
-    assert r.total_weight == 1
+    res_invalid = bfs(g, sources=[0], target=-1)
+    assert res_invalid["reachable"] is False

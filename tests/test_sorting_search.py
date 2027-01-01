@@ -1,93 +1,65 @@
+from backend.algorithms.binary_search import (
+    binary_search,
+    lower_bound,
+    range_search,
+    upper_bound,
+)
 from backend.algorithms.merge_sort import merge_sort
+from backend.ds.dynamic_array import DynamicArray
 
 
-def test_empty_single_sorted_reverse():
+def test_merge_sort_basic_and_non_mutating():
+    original = [5, 2, 9, 1, 5, 6]
+    sorted_asc = merge_sort(original)
+    sorted_desc = merge_sort(original, reverse=True)
+
+    assert original == [5, 2, 9, 1, 5, 6]
+    assert sorted_asc == [1, 2, 5, 5, 6, 9]
+    assert sorted_desc == [9, 6, 5, 5, 2, 1]
+
     assert merge_sort([]) == []
-    assert merge_sort([1]) == [1]
-    assert merge_sort([1, 2, 3, 4]) == [1, 2, 3, 4]
-    assert merge_sort([4, 3, 2, 1]) == [1, 2, 3, 4]
-
-
-def test_negative_floats_custom_key():
+    assert merge_sort([42]) == [42]
     assert merge_sort([3.5, -1.2, 0.0, 2.0]) == [-1.2, 0.0, 2.0, 3.5]
-    assert merge_sort([("b", 2), ("a", 1)], key=lambda x: x[1]) == [("a", 1), ("b", 2)]
 
 
-def test_reverse_flag():
-    assert merge_sort([1, 2, 3, 4], reverse=True) == [4, 3, 2, 1]
-    assert merge_sort(["a", "b"], reverse=True) == ["b", "a"]
+def test_merge_sort_stability_on_match_reports():
+    matches = DynamicArray()
+    matches.append({"id": "m1", "end_time": 300, "duration": 120})
+    matches.append({"id": "m2", "end_time": 100, "duration": 90})
+    matches.append({"id": "m3", "end_time": 200, "duration": 120})
+    matches.append({"id": "m4", "end_time": 400, "duration": 120})
+    matches.append({"id": "m5", "end_time": 150, "duration": 90})
+
+    by_duration = merge_sort(matches, key=lambda m: m["duration"])
+    assert [m["id"] for m in by_duration] == ["m2", "m5", "m1", "m3", "m4"]
+
+    by_duration_desc = merge_sort(matches, key=lambda m: m["duration"], reverse=True)
+    assert [m["id"] for m in by_duration_desc] == ["m1", "m3", "m4", "m2", "m5"]
 
 
-def test_stability():
-    records = [("a", 1), ("b", 1), ("c", 1), ("d", 0)]
-    out = merge_sort(records, key=lambda r: r[1])
-    assert out == [("d", 0), ("a", 1), ("b", 1), ("c", 1)]
+def test_binary_search_bounds_and_time_range():
+    matches = [
+        {"id": "m1", "end_time": 300},
+        {"id": "m2", "end_time": 100},
+        {"id": "m3", "end_time": 200},
+        {"id": "m4", "end_time": 200},
+        {"id": "m5", "end_time": 450},
+        {"id": "m6", "end_time": 150},
+    ]
+    sorted_matches = merge_sort(matches, key=lambda m: m["end_time"])
+    key_fn = lambda m: m["end_time"]
 
+    assert lower_bound(sorted_matches, 200, key=key_fn) == 2
+    assert upper_bound(sorted_matches, 200, key=key_fn) == 4
+    assert binary_search(sorted_matches, 300, key=key_fn) == 4
+    assert binary_search(sorted_matches, 999, key=key_fn) == -1
 
-def test_stability_reverse():
-    records = [("a", 1), ("b", 1), ("c", 0)]
-    out = merge_sort(records, key=lambda r: r[1], reverse=True)
-    assert out == [("a", 1), ("b", 1), ("c", 0)]
+    in_range = range_search(sorted_matches, 150, 300, key=key_fn)
+    assert [m["id"] for m in in_range] == ["m6", "m3", "m4", "m1"]
 
+    exact = range_search(sorted_matches, 200, 200, key=key_fn)
+    assert [m["id"] for m in exact] == ["m3", "m4"]
 
-def test_immutability():
-    original = [5, 3, 1, 2, 4]
-    snapshot = list(original)
-    merge_sort(original)
-    assert original == snapshot
-
-
-def test_dynamic_array_input():
-    from backend.ds.dynamic_array import DynamicArray
-    da = DynamicArray()
-    for v in [3, 1, 2]:
-        da.append(v)
-    assert merge_sort(da) == [1, 2, 3]
-    assert list(da) == [3, 1, 2]
-
-
-def test_bounds():
-    from backend.algorithms.binary_search import lower_bound, upper_bound, range_query
-    arr = [1, 3, 3, 5, 7]
-    assert lower_bound(arr, 3) == 1
-    assert lower_bound(arr, 4) == 3
-    assert lower_bound(arr, 10) == len(arr)
-    assert upper_bound(arr, 3) == 3
-    assert upper_bound(arr, 0) == 0
-    assert upper_bound(arr, 9) == len(arr)
-
-
-def test_range_query_edge_cases():
-    from backend.algorithms.binary_search import range_query
-    arr = [1, 3, 3, 5, 7]
-    assert range_query(arr, 3, 3) == [3, 3]
-    assert range_query(arr, 10, 20) == []
-    assert range_query(arr, 7, 0) == []  # a > b
-    assert range_query([], 0, 10) == []
-    assert range_query(arr, 0, 0) == []
-    assert range_query(arr, 0, 1) == [1]
-
-
-def test_pipeline():
-    from backend.algorithms.binary_search import range_query
-    records = [("m", 10), ("n", 20), ("o", 30), ("p", 25)]
-    sorted_records = merge_sort(records, key=lambda r: r[1])
-    in_range = range_query(sorted_records, 15, 25, key=lambda r: r[1])
-    assert in_range == [("n", 20), ("p", 25)]
-    assert sorted_records == [("m", 10), ("n", 20), ("p", 25), ("o", 30)]  # input untouched
-
-
-def test_range_query_dynamic_array():
-    from backend.algorithms.binary_search import range_query
-    from backend.ds.dynamic_array import DynamicArray
-    da = DynamicArray()
-    for v in [1, 3, 3, 5, 7]:
-        da.append(v)
-    result = range_query(da, 3, 5)
-    assert isinstance(result, DynamicArray)
-    assert list(result) == [3, 3, 5]
-    assert list(range_query(da, 0, 0)) == []
-    assert list(range_query(da, 7, 0)) == []  # a > b
-    assert list(range_query(da, 10, 20)) == []  # outside range
-    assert isinstance(range_query(da, 0, 0), DynamicArray)
-    assert list(da) == [1, 3, 3, 5, 7]  # input untouched
+    assert range_search(sorted_matches, 500, 600, key=key_fn) == []
+    assert range_search(sorted_matches, 300, 100, key=key_fn) == []
+    assert range_search([], 100, 200, key=key_fn) == []

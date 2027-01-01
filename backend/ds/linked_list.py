@@ -1,26 +1,24 @@
-"""Singly linked list for hash-map separate chaining."""
-
-from __future__ import annotations
-from typing import Any, Iterator, Optional
-
-
 class Node:
-    def __init__(self, key: Any, value: Any) -> None:
-        """Time: O(1). Space: O(1)."""
+    def __init__(self, key, value):
         self.key = key
         self.value = value
-        self.next: Optional["Node"] = None
-
+        self.next = None
 
 class SinglyLinkedList:
-    def __init__(self) -> None:
-        """Time: O(1). Space: O(1)."""
-        self._head: Optional[Node] = None
-        self._size: int = 0
+    def __init__(self):
+        self._head = None
+        self._size = 0
 
-    def insert(self, key: Any, value: Any) -> bool:
-        """Time: O(k) to traverse the chain (k = chain length), O(1) for a new head.
-        Space: O(1). Returns True if new, False if updated."""
+    def is_empty(self):
+        return self._head is None
+
+    def size(self):
+        return self._size
+
+    def __len__(self):
+        return self._size
+
+    def insert(self, key, value):
         cur = self._head
         while cur is not None:
             if cur.key == key:
@@ -33,8 +31,7 @@ class SinglyLinkedList:
         self._size += 1
         return True
 
-    def find(self, key: Any) -> Optional[Any]:
-        """Time: O(k) (chain traversal). Space: O(1)."""
+    def find(self, key):
         cur = self._head
         while cur is not None:
             if cur.key == key:
@@ -42,12 +39,7 @@ class SinglyLinkedList:
             cur = cur.next
         return None
 
-    def get(self, key: Any) -> Optional[Any]:
-        """Time: O(k) (delegates to find). Space: O(1)."""
-        return self.find(key)
-
-    def delete(self, key: Any) -> bool:
-        """Time: O(k) (chain traversal). Space: O(1)."""
+    def delete(self, key):
         cur = self._head
         prev = None
         while cur is not None:
@@ -62,8 +54,7 @@ class SinglyLinkedList:
             cur = cur.next
         return False
 
-    def contains(self, key: Any) -> bool:
-        """Time: O(k) (chain traversal). Space: O(1)."""
+    def contains(self, key):
         cur = self._head
         while cur is not None:
             if cur.key == key:
@@ -71,27 +62,7 @@ class SinglyLinkedList:
             cur = cur.next
         return False
 
-    def _iter_nodes(self) -> Iterator[Node]:
-        """Time: O(k). Space: O(1)."""
-        cur = self._head
-        while cur is not None:
-            yield cur
-            cur = cur.next
-
-    def is_empty(self) -> bool:
-        """Time: O(1). Space: O(1)."""
-        return self._head is None
-
-    def size(self) -> int:
-        """Time: O(1). Space: O(1)."""
-        return self._size
-
-    def __len__(self) -> int:
-        """Time: O(1). Space: O(1)."""
-        return self._size
-
-    def __iter__(self) -> Iterator[tuple]:
-        """Time: O(n). Space: O(1)."""
+    def __iter__(self):
         cur = self._head
         while cur is not None:
             yield (cur.key, cur.value)
