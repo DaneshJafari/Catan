@@ -44,3 +44,34 @@ def test_dynamic_array_input():
         da.append(v)
     assert merge_sort(da) == [1, 2, 3]
     assert list(da) == [3, 1, 2]
+
+
+def test_bounds():
+    from backend.algorithms.binary_search import lower_bound, upper_bound, range_query
+    arr = [1, 3, 3, 5, 7]
+    assert lower_bound(arr, 3) == 1
+    assert lower_bound(arr, 4) == 3
+    assert lower_bound(arr, 10) == len(arr)
+    assert upper_bound(arr, 3) == 3
+    assert upper_bound(arr, 0) == 0
+    assert upper_bound(arr, 9) == len(arr)
+
+
+def test_range_query_edge_cases():
+    from backend.algorithms.binary_search import range_query
+    arr = [1, 3, 3, 5, 7]
+    assert range_query(arr, 3, 3) == [3, 3]
+    assert range_query(arr, 10, 20) == []
+    assert range_query(arr, 7, 0) == []  # a > b
+    assert range_query([], 0, 10) == []
+    assert range_query(arr, 0, 0) == []
+    assert range_query(arr, 0, 1) == [1]
+
+
+def test_pipeline():
+    from backend.algorithms.binary_search import range_query
+    records = [("m", 10), ("n", 20), ("o", 30), ("p", 25)]
+    sorted_records = merge_sort(records, key=lambda r: r[1])
+    in_range = range_query(sorted_records, 15, 25, key=lambda r: r[1])
+    assert in_range == [("n", 20), ("p", 25)]
+    assert sorted_records == [("m", 10), ("n", 20), ("p", 25), ("o", 30)]  # input untouched
