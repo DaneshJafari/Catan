@@ -1,4 +1,7 @@
-"""Stable Merge Sort for the Catan project (used for match-history reports)."""
+"""Stable Merge Sort for the Catan project (used for match-history reports).
+
+Time: O(n log n) in all cases. Space: O(n) auxiliary.
+"""
 
 from __future__ import annotations
 
@@ -8,9 +11,10 @@ T = TypeVar("T")
 
 
 def merge_sort(arr: Sequence[T], key: Optional[Callable[[T], Any]] = None, reverse: bool = False) -> List[T]:
-    """Return a new sorted list; the input is never mutated (O(n) auxiliary space).
+    """Return a new sorted list; the input is never mutated.
 
-    Time: O(n log n) in all cases.  Stable: equal keys keep original order.
+    Time: O(n log n) in all cases. Space: O(n) auxiliary.
+    Stable: equal keys keep original order.
     """
     items = list(arr)
     if key is None:
@@ -21,6 +25,7 @@ def merge_sort(arr: Sequence[T], key: Optional[Callable[[T], Any]] = None, rever
 
 
 def _merge_sort(items: List[T], lo: int, hi: int, key: Optional[Callable[[T], Any]], reverse: bool) -> None:
+    """Time: O(n log n). Space: O(n) auxiliary (slices in _merge)."""
     if lo >= hi:
         return
     mid = (lo + hi) // 2
@@ -30,6 +35,7 @@ def _merge_sort(items: List[T], lo: int, hi: int, key: Optional[Callable[[T], An
 
 
 def _merge(items: List[T], lo: int, mid: int, hi: int, key: Optional[Callable[[T], Any]], reverse: bool) -> None:
+    """Time: O(n). Space: O(n) for the left/right slices."""
     left = items[lo:mid + 1]
     right = items[mid + 1:hi + 1]
     i = j = 0

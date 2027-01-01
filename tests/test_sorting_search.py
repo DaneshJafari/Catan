@@ -75,3 +75,19 @@ def test_pipeline():
     in_range = range_query(sorted_records, 15, 25, key=lambda r: r[1])
     assert in_range == [("n", 20), ("p", 25)]
     assert sorted_records == [("m", 10), ("n", 20), ("p", 25), ("o", 30)]  # input untouched
+
+
+def test_range_query_dynamic_array():
+    from backend.algorithms.binary_search import range_query
+    from backend.ds.dynamic_array import DynamicArray
+    da = DynamicArray()
+    for v in [1, 3, 3, 5, 7]:
+        da.append(v)
+    result = range_query(da, 3, 5)
+    assert isinstance(result, DynamicArray)
+    assert list(result) == [3, 3, 5]
+    assert list(range_query(da, 0, 0)) == []
+    assert list(range_query(da, 7, 0)) == []  # a > b
+    assert list(range_query(da, 10, 20)) == []  # outside range
+    assert isinstance(range_query(da, 0, 0), DynamicArray)
+    assert list(da) == [1, 3, 3, 5, 7]  # input untouched
