@@ -58,6 +58,9 @@ def test_opponent_blocking():
     r = bfs(g, ["S"], "T", vertex_blocked=lambda v: v == "A")
     assert r.reachable is True
     assert list(r.vertices) == ["S", "B", "C", "T"]
+    assert list(r.edges) == ["e2", "e4", "e5"]
+    assert r.new_roads == 3
+    assert r.total_weight == 3
 
     # block all intermediate -> unreachable
     r2 = bfs(g, ["S"], "T", vertex_blocked=lambda v: v in ("A", "B", "C"))
